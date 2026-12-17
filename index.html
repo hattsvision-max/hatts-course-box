@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>กล่องคอร์ส hatt. — โมเดล 3 มิติ</title>
+<meta name="claude:search" content="Interactive 3D model of a 22 × 18 × 5 cm mailer box with an elephant-ear lid, warm white textured paper and a black 9-compartment insert. Viewers rotate it, open and close the lid, jump to four preset angles that match still renders, and see the faces lettered A–J. A table lists what is printed on each face, with a note field per face and a button to copy all notes. Also: packaging mockup, box print review, die-cut box proof.">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="กล่องคอร์ส hatt. — โมเดล 3 มิติ (draft 2)">
+<meta property="og:description" content="22 × 18 × 5 ซม. · กล่องฝาหูช้าง · หมุนดูได้ทุกด้าน พร้อมตาราง A–J สำหรับคอมเมนต์">
+<meta property="og:image" content="https://hattsvision-max.github.io/hatts-course-box/img/01_closed_front.jpg">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600&family=Jost:wght@500&display=swap" rel="stylesheet">
+<script type="importmap">{ "imports": {
+  "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4f0,#151413);--ink:light-dark(#1b1a18,#ecebe7);--mute:light-dark(#6c6861,#a5a19a);
+  --line:light-dark(#e2ded6,#2f2d2a);--card:light-dark(#fff,#1e1d1b);--red:#d9232d;--ok:light-dark(#1f7a3d,#5cc07f);--rev:light-dark(#a1692a,#d9a35f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Noto Sans Thai',system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+header{padding:clamp(22px,4vw,40px) 0 18px}
+h1{margin:0;font-weight:500;font-size:clamp(30px,4.2vw,44px);line-height:1.12;letter-spacing:-.01em}
+.sub{margin:8px 0 0;color:var(--mute);font-weight:300;font-size:17px}
+h2{margin:0 0 4px;font-weight:500;font-size:24px;line-height:1.25}
+.lead{margin:0 0 16px;color:var(--mute);font-weight:300}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+.viewer{position:relative;aspect-ratio:4/3;background:#dddbd7;border-radius:10px;overflow:hidden}
+.viewer img,.viewer canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.viewer img{object-fit:cover;transition:opacity .5s}
+#gl canvas{opacity:0;transition:opacity .6s}
+.ready #gl canvas{opacity:1}
+.ready #still{opacity:0}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;width:var(--ls,30px);height:var(--ls,30px);border-radius:50%;background:#151515;color:#fff;
+  font:500 calc(var(--ls,30px)*.54)/var(--ls,30px) 'Jost',sans-serif;text-align:center;box-shadow:0 0 0 2px rgba(255,255,255,.95),0 3px 10px rgba(0,0,0,.25);
+  transition:opacity .25s,background-color .25s;will-change:transform}
+.lbl.hot{background:var(--red);box-shadow:0 0 0 3px #fff,0 0 0 7px rgba(217,35,45,.35),0 3px 10px rgba(0,0,0,.25)}
+.tag{position:absolute;left:12px;bottom:12px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.88);color:#3a3834;font-size:14px;pointer-events:none;transition:opacity .4s}
+#load{bottom:auto;top:12px}
+#hint{opacity:0}.ready #hint{opacity:1}
+
+.side{display:flex;flex-direction:column;gap:14px}
+.views{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.vbtn{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:44px}
+.vbtn img{width:112px;aspect-ratio:4/3;object-fit:cover;border-radius:6px;display:block}
+.vbtn b{display:block;font:500 14px/1.2 'Jost',sans-serif;color:var(--mute);letter-spacing:.04em}
+.vbtn span{font-size:15px;line-height:1.35}
+.vbtn[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.vbtn:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.ctl{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:15px;min-height:48px}
+.ctl input[type=range]{flex:1;accent-color:var(--ink);height:28px}
+.ctl output{min-width:3.2em;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.ctl input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink)}
+.howto{margin:0;color:var(--mute);font-size:14px;font-weight:300;line-height:1.5}
+
+section{padding-top:clamp(36px,6vw,56px)}
+.thead{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;margin-bottom:16px}
+.thead .lead{margin:0}
+.copy{font:inherit;font-weight:500;font-size:16px;padding:10px 18px;min-height:44px;border-radius:99px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+#copied{color:var(--ok);font-size:15px;min-height:1.5em;margin:8px 0 0}
+#fallback{display:none;width:100%;margin-top:8px;font:inherit;font-size:15px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:16px}
+th{text-align:left;font-weight:500;font-size:14px;color:var(--mute);padding:12px 14px;border-bottom:1px solid var(--line)}
+td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle;line-height:1.45}
+tr:last-child td{border-bottom:0}
+td.k{width:64px}
+.kb{width:36px;height:36px;border-radius:50%;border:0;background:#151515;color:#fff;font:500 18px/36px 'Jost',sans-serif;cursor:pointer;padding:0;box-shadow:0 0 0 2px var(--card)}
+.kb.hot{background:var(--red)}
+.kb[disabled]{background:transparent;color:var(--mute);cursor:default}
+.face b{font-weight:500;display:block}
+.face small{color:var(--mute);font-size:14px;font-weight:300}
+.pr{white-space:nowrap}.pr .ok{color:var(--ok);font-weight:600}.pr .rev{color:var(--rev);font-weight:600}.pr .no{color:var(--mute);font-weight:600}
+.pr small{display:block;white-space:normal;color:var(--mute);font-size:14px}
+td.note{width:30%}
+td.note input{width:100%;font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;min-height:44px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.card h3{margin:0 0 6px;font-weight:600;font-size:16px}
+.card p{margin:0;color:var(--mute);font-size:15.5px}
+.card p+p{margin-top:6px}
+.key span{margin-right:14px;white-space:nowrap}
+footer{padding:40px 0 48px;color:var(--mute);font-size:14px;font-weight:300}
+
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.views{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vbtn{grid-template-columns:minmax(0,1fr);gap:6px}.vbtn img{width:100%}}
+@media(max-width:600px){table{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+  .stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:calc(14px + 6.5em);text-align:start;width:auto}
+  .stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mute);font-size:14px}
+  .stack td:empty{display:none}.stack td.k{padding-top:6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="wrap">
+  <h1>กล่องคอร์ส hatt. — โมเดล 3 มิติ</h1>
+  <p class="sub">22 × 18 × 5 ซม. · กล่องฝาหูช้าง · กระดาษขาวด้านอมวอร์ม ผิวมีเท็กซ์เจอร์ · ไส้ในดำ 9 ช่อง · Draft 2 · 17.12.2026</p>
+</header>
+
+<main class="wrap">
+  <div class="stage">
+    <div class="viewer" id="viewer">
+      <img id="still" src="img/01_closed_front.jpg" alt="กล่องปิดฝา มุมหน้า-ขวา">
+      <div id="gl"></div>
+      <div id="labels"></div>
+      <div class="tag" id="hint">ลากเพื่อหมุน · ถ่างนิ้วหรือสกรอลล์เพื่อซูม</div>
+      <div class="tag" id="load">กำลังโหลดโมเดล 3 มิติ…</div>
+    </div>
+    <div class="side">
+      <div class="views" id="views"></div>
+      <label class="ctl">ฝา <input id="lid" type="range" min="0" max="112" value="0" aria-label="มุมเปิดฝา"> <output id="lidv">ปิด</output></label>
+      <label class="ctl"><input id="lbls" type="checkbox" checked> แสดงตัวอักษร A–J บนกล่อง</label>
+      <p class="howto">ภาพ 01–04 คือมุมเดียวกับภาพนิ่งที่ส่งไป แตะเพื่อหมุนโมเดลไปมุมนั้น หรือแตะตัวอักษรในตารางเพื่อดูด้านนั้น</p>
+    </div>
+  </div>
+
+  <section>
+    <div class="thead">
+      <div><h2>ด้านต่างๆ ของกล่อง — จะสกรีนอะไรลงด้านไหน</h2>
+        <p class="lead">พิมพ์ในช่อง “ความเห็น” ของแต่ละด้าน แล้วกดคัดลอกไปวางใน LINE ได้เลย</p></div>
+      <button class="copy" id="copy" type="button">คัดลอกความเห็นทั้งหมด</button>
+    </div>
+    <table class="stack">
+      <thead><tr><th></th><th>ด้าน</th><th>ตอนนี้</th><th>พิมพ์ได้</th><th>ความเห็น</th></tr></thead>
+      <tbody id="faces"></tbody>
+    </table>
+    <p id="copied" role="status"></p>
+    <textarea id="fallback" rows="8" readonly aria-label="ความเห็นสำหรับคัดลอก"></textarea>
+  </section>
+
+  <section>
+    <div class="cards">
+      <div class="card"><h3>โครงสร้าง (กล่องฝาหูช้าง)</h3>
+        <p>ฝาพับต่อจากผนังหลัง · ปีกข้าง (G) 2 ข้างพับลงด้านในผนังซ้าย-ขวา · ลิ้นฝาหน้า (H) มีหูเล็ก 2 ข้าง สอดลงด้านในผนังหน้า</p></div>
+      <div class="card"><h3>กระดาษ</h3>
+        <p>นอก: Hansol Vellum 325 g ขาวด้านอมวอร์ม ผิวมีเท็กซ์เจอร์ ไม่เคลือบ</p>
+        <p>ใน: Burano ดำ 300 g — พื้นใน + แผ่นแบ่ง 9 ช่อง</p></div>
+      <div class="card"><h3>พิมพ์ 4 สี 1 หน้า (ตามใบเสนอราคา)</h3>
+        <p class="key"><span><b style="color:var(--ok)">✓</b> ด้านพิมพ์</span><span><b style="color:var(--rev)">○</b> หลังกระดาษ (ต้องพิมพ์ 2 หน้า)</span><span><b>✗</b> ไม่พิมพ์</span></p>
+        <p>✓/○ คาดจากกล่องฝาหูช้างทั่วไป ควรเช็กกับ dieline จริงของโรงพิมพ์อีกครั้ง</p></div>
+    </div>
+  </section>
+</main>
+<footer class="wrap">hatt. Institute of Smile Architecture · กล่องใช้ได้กับทุกคอร์สของ hatts · ภาพ 3D จำลอง สีและผิวกระดาษจริงอาจต่างเล็กน้อย</footer>
+
+<script>
+{
+  const VIEWS = [
+    ['hero', '01', 'ปิดฝา · มุมหน้า-ขวา', '01_closed_front'],
+    ['back', '02', 'ปิดฝา · มุมหลัง-ซ้าย', '02_closed_back'],
+    ['open', '03', 'เปิดฝา · ด้านใน', '03_open'],
+    ['close', '04', 'กำลังปิดฝา', '04_closing'],
+  ];
+  const OK = '<span class="ok">✓</span>', REV = '<span class="rev">○</span>', NO = '<span class="no">✗</span>';
+  const FACES = [
+    ['A', 'ฝาบน', 'Lid top', 'โลโก้ hatt. Institute of Smile Architecture กลางค่อนขวา', OK, '', 'hero'],
+    ['B', 'ด้านหน้า', 'Front', 'ว่าง (เอาโลโก้ JAYB ออกแล้ว)', OK, '', 'hero'],
+    ['C', 'ด้านข้างขวา', 'Right side', 'ว่าง', OK, '', 'hero'],
+    ['D', 'ด้านหลัง', 'Back', 'IG hatts.smileinstitute / by Dr. Hattapol Kumchai', OK, '', 'back'],
+    ['E', 'ด้านข้างซ้าย', 'Left side', 'ว่าง', OK, '', 'back'],
+    ['F', 'ด้านในฝา', 'Inside of the lid', 'ว่าง', REV, 'หลังกระดาษ', 'open'],
+    ['G', 'ปีกข้าง (หูช้าง) × 2', 'Side ears', 'ว่าง', OK + ' ' + REV, 'ด้านที่หันออก ✓ · ด้านใน ○', 'close'],
+    ['H', 'ลิ้นฝาหน้า + หูเล็ก 2 ข้าง', 'Front tuck flap', 'ว่าง', OK + ' ' + REV, 'ด้านที่หันหาผนังหน้า ✓ · อีกด้าน ○', 'close'],
+    ['I', 'พื้นใน + แผ่นแบ่ง 9 ช่อง', 'Inside floor + dividers', 'Burano ดำ', NO, 'ไม่พิมพ์', 'open'],
+    ['J', 'ผนังด้านใน', 'Inner walls', 'ว่าง (ขาวเหมือนด้านนอก)', OK, 'ผนังพับม้วนเข้า', 'open'],
+    ['', 'ก้นกล่อง', 'Bottom (ไม่มีในภาพ)', 'ว่าง', OK, '', ''],
+  ];
+  const $ = id => document.getElementById(id);
+  $('views').innerHTML = VIEWS.map(([v, n, t, f], i) =>
+    `<button class="vbtn" type="button" data-v="${v}" aria-pressed="${i === 0}"><img src="img/${f}.jpg" alt=""><span><b>${n}</b>${t}</span></button>`).join('');
+  $('faces').innerHTML = FACES.map(([k, th, en, now, pr, prt, v], i) => {
+    const id = 'n-' + (k || 'bottom');
+    return `<tr><td class="k">${k ? `<button class="kb" type="button" data-k="${k}" data-v="${v}" aria-label="ดูด้าน ${k} บนโมเดล">${k}</button>` : '<button class="kb" type="button" disabled aria-hidden="true">–</button>'}</td>
+      <td class="face"><b>${th}</b><small>${en}</small></td><td>${now}</td>
+      <td class="pr">${pr}${prt ? `<small>${prt}</small>` : ''}</td>
+      <td class="note"><input id="${id}" type="text" placeholder="จะสกรีนอะไรตรงนี้…" aria-label="ความเห็น ${k} ${th}"></td></tr>`;
+  }).join('');
+
+  // the 3D module calls ui.ready(go) once the model is on screen; until then (or without WebGL) the buttons swap the still images
+  const ui = window.boxUI = { view: 'hero', hot: null, go: null };
+  const show = (v, k) => {
+    ui.view = v; ui.hot = k || null;
+    document.querySelectorAll('.vbtn').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+    document.querySelectorAll('.kb[data-k]').forEach(b => b.classList.toggle('hot', b.dataset.k === k));
+    const f = VIEWS.find(x => x[0] === v); $('still').src = `img/${f[3]}.jpg`;
+    if (ui.go) ui.go(v, ui.hot);
+  };
+  $('views').addEventListener('click', e => { const b = e.target.closest('.vbtn'); if (b) show(b.dataset.v, null); });
+  $('faces').addEventListener('click', e => {
+    const b = e.target.closest('.kb[data-k]'); if (!b) return;
+    show(b.dataset.v, b.dataset.k);
+    $('viewer').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  });
+  setTimeout(() => { if (!ui.go) $('load').textContent = 'เปิดโมเดล 3 มิติไม่ได้ในเครื่องนี้ — แสดงเป็นภาพนิ่ง'; }, 20000);
+
+  // notes: kept in this browser between visits, copied as plain text
+  const KEY = 'hatt-box-v2-notes';
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  const inputs = [...document.querySelectorAll('td.note input')];
+  inputs.forEach(i => { if (saved[i.id]) i.value = saved[i.id]; });
+  $('faces').addEventListener('input', () => {
+    const o = {}; inputs.forEach(i => { if (i.value.trim()) o[i.id] = i.value; });
+    try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
+  });
+  $('copy').addEventListener('click', async () => {
+    const lines = FACES.map(([k, th], i) => { const t = inputs[i].value.trim(); return t ? `${k ? k + ' ' : ''}${th}: ${t}` : ''; }).filter(Boolean);
+    const msg = $('copied'), fb = $('fallback');
+    if (!lines.length) { msg.textContent = 'ยังไม่ได้พิมพ์ความเห็น'; return; }
+    const text = 'กล่องคอร์ส hatt. (draft 2) — ความเห็น\n' + lines.join('\n');
+    try { await navigator.clipboard.writeText(text); msg.textContent = 'คัดลอกแล้ว — วางใน LINE ได้เลย'; fb.style.display = 'none'; }
+    catch (e) { fb.value = text; fb.style.display = 'block'; fb.focus(); fb.select(); msg.textContent = 'กดค้างที่ข้อความด้านล่างเพื่อคัดลอก'; }
+  });
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+{
+  /* Same model, materials, lights and cameras as the draft 2 still renders (box_3d.html), so views 01–04 match the images. Units: cm. */
+  const host = document.getElementById('viewer'), glBox = document.getElementById('gl'), lblBox = document.getElementById('labels');
+  const ui = window.boxUI;
+  const W = 22, D = 18, H = 5, T = 0.16, FL = 0.06, LT = 0.08, DT = 0.07, DH = 4.3, LIP = 4.2, EAR = 4.0, TAB = 1.5;
+  const SPLAY = THREE.MathUtils.degToRad(24), TSPLAY = THREE.MathUtils.degToRad(26);
+  const coarse = matchMedia('(pointer: coarse)').matches, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let renderer = null;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch (e) { document.getElementById('load').textContent = 'เปิดโมเดล 3 มิติไม่ได้ในเครื่องนี้ — แสดงเป็นภาพนิ่ง'; }
+  if (renderer) {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 0.95;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  glBox.appendChild(renderer.domElement);
+  const aniso = renderer.capabilities.getMaxAnisotropy();
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#dddbd7');
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.42;
+  const key = new THREE.DirectionalLight(0xfffaf2, 1.75);
+  key.castShadow = true; const sm = coarse ? 2048 : 4096; key.shadow.mapSize.set(sm, sm);
+  Object.assign(key.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 5, far: 100 });
+  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; scene.add(key);
+  const fill = new THREE.DirectionalLight(0xf2f5ff, 0.28); scene.add(fill);
+  const setLight = L => { key.position.set(-9 * L, 40, 13 * L); fill.position.set(30 * L, 8, -4 * L); scene.environmentRotation.set(0, (1 - L) / 2 * Math.PI, 0); };
+
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ opacity: 0.17 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.raycast = () => {}; scene.add(ground);
+  {
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+    const PW = W + 8, PD = D + 8;
+    g.filter = 'blur(18px)'; g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(512 * 4 / PW, 512 * 4 / PD, 512 * W / PW, 512 * D / PD);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(PW, PD), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0.55 }));
+    m.rotation.x = -Math.PI / 2; m.position.y = 0.004; m.raycast = () => {}; scene.add(m);
+  }
+
+  // paper: matte, slightly warm white with a fine felt tooth
+  const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const N = 512, TILE = 2.5;
+  const grain = (() => {
+    const r = mulberry(11), c = document.createElement('canvas'); c.width = c.height = N;
+    const g = c.getContext('2d'), im = g.createImageData(N, N), f = new Float32Array(N * N);
+    for (const [cell, amp] of [[2, 0.34], [4, 0.30], [11, 0.20], [43, 0.10]]) {
+      const m = Math.round(N / cell), cs = N / m, gr = Float32Array.from({ length: m * m }, r);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const gx = x / cs, gy = y / cs, x0 = Math.floor(gx), y0 = Math.floor(gy);
+        let tx = gx - x0, ty = gy - y0; tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+        const X0 = x0 % m, X1 = (x0 + 1) % m, Y0 = (y0 % m) * m, Y1 = ((y0 + 1) % m) * m;
+        f[y * N + x] += amp * ((gr[Y0 + X0] * (1 - tx) + gr[Y0 + X1] * tx) * (1 - ty) + (gr[Y1 + X0] * (1 - tx) + gr[Y1 + X1] * tx) * ty - 0.5);
+      }
+    }
+    for (let i = 0; i < N * N; i++) { const v = Math.max(0, Math.min(255, 128 + f[i] * 260)); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
+    g.putImageData(im, 0, 0); return c;
+  })();
+  const bumpTex = (u, v) => { const t = new THREE.CanvasTexture(grain); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(u / TILE, v / TILE); t.anisotropy = aniso; return t; };
+  const PAPER = new THREE.Color('#f4f0e8'), REVERSE = new THREE.Color('#eee9e1'), BURANO = new THREE.Color('#2a2a2b'), BUMP = 0.55;
+  const mat = (kind, u, v, map = null) => {
+    if (kind === 'black') return new THREE.MeshStandardMaterial({ color: BURANO, roughness: 0.78, bumpMap: bumpTex(u, v), bumpScale: BUMP * 0.4 });
+    return new THREE.MeshStandardMaterial({ color: kind === 'reverse' ? REVERSE : PAPER, map, roughness: 0.97, metalness: 0, bumpMap: bumpTex(u, v), bumpScale: BUMP });
+  };
+  const manager = new THREE.LoadingManager(), loader = new THREE.TextureLoader(manager);
+  const art = url => { const t = loader.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; };
+  const TOP_ART = art('tex/top.png'), BACK_ART = art('tex/back.png');
+
+  const box = (w, h, d, spec, pos, parent = scene, r = 0) => {
+    const size = { px: [d, h], nx: [d, h], py: [w, d], ny: [w, d], pz: [w, h], nz: [w, h] };
+    const mats = ['px', 'nx', 'py', 'ny', 'pz', 'nz'].map(k => {
+      const s = spec[k] || spec.all || 'paper'; const [kind, map] = Array.isArray(s) ? s : [s, null];
+      return mat(kind, size[k][0], size[k][1], map);
+    });
+    const m = new THREE.Mesh(r > 0 ? new RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d), mats);
+    m.position.set(...pos); m.castShadow = m.receiveShadow = true; parent.add(m); return m;
+  };
+  const flap = (shape, parent, rotY) => {
+    const g = new THREE.ExtrudeGeometry(shape, { depth: 0.035, bevelEnabled: false, curveSegments: 16 }); g.rotateY(rotY);
+    const m = new THREE.Mesh(g, [mat('paper', TILE, TILE), mat('paper', TILE, TILE)]);
+    m.material.forEach(x => x.bumpMap.repeat.set(1 / TILE, 1 / TILE));
+    m.castShadow = m.receiveShadow = true; parent.add(m); return m;
+  };
+
+  // tray
+  box(W, FL, D, { py: 'black' }, [0, FL / 2, 0]);
+  box(W, H, T, {}, [0, H / 2, D / 2 - T / 2], scene, 0.07);
+  box(W, H, T, { nz: ['paper', BACK_ART] }, [0, H / 2, -D / 2 + T / 2], scene, 0.07);
+  box(T, H, D - 2 * T, {}, [-W / 2 + T / 2, H / 2, 0], scene, 0.07);
+  box(T, H, D - 2 * T, {}, [W / 2 - T / 2, H / 2, 0], scene, 0.07);
+  const WI = W - 2 * T, DI = D - 2 * T;
+  for (let i = 1; i <= 2; i++) {
+    box(WI - 0.4, DH, DT, { all: 'black' }, [0, FL + DH / 2, -DI / 2 + DI * i / 3]);
+    box(DT, DH, DI - 0.4, { all: 'black' }, [-WI / 2 + WI * i / 3, FL + DH / 2, 0]);
+  }
+  // lid (ฝาหูช้าง)
+  const hinge = new THREE.Group(); hinge.position.set(0, H, -D / 2); scene.add(hinge);
+  box(W, LT, D, { py: ['paper', TOP_ART], ny: 'reverse' }, [0, LT / 2, D / 2], hinge, 0.035);
+  const earShape = (() => {
+    const z1 = D - T - 1.9, s = new THREE.Shape();
+    s.moveTo(0.35, 0); s.lineTo(z1, 0); s.lineTo(z1 - 0.7, -EAR + 1.1);
+    s.quadraticCurveTo(z1 - 1.0, -EAR, z1 - 2.0, -EAR); s.lineTo(2.6, -EAR);
+    s.quadraticCurveTo(0.35, -EAR, 0.35, -EAR + 2.2); s.lineTo(0.35, 0); return s;
+  })();
+  const ears = [1, -1].map(side => {
+    const pv = new THREE.Group(); pv.position.set(side * (W / 2 - T - 0.04), 0, 0); hinge.add(pv);
+    const m = flap(earShape, pv, -Math.PI / 2); if (side < 0) m.position.x = 0.035;
+    pv.userData.side = side; return pv;
+  });
+  const WT = W - 2 * T - 0.16;
+  const tuck = new THREE.Group(); tuck.position.set(0, 0, D - T - 0.06); hinge.add(tuck);
+  box(WT, LIP, 0.035, { nz: 'reverse' }, [0, -LIP / 2, -0.0175], tuck);
+  const tabShape = (() => {
+    const s = new THREE.Shape();
+    s.moveTo(0, -0.25); s.lineTo(TAB, -0.95); s.lineTo(TAB, -LIP + 1.2); s.lineTo(0, -LIP + 0.45); s.lineTo(0, -0.25); return s;
+  })();
+  const tabs = [1, -1].map(side => {
+    const pv = new THREE.Group(); pv.position.set(side * WT / 2, 0, -0.035); tuck.add(pv);
+    const m = flap(tabShape, pv, Math.PI / 2); if (side > 0) m.position.x = -0.035;
+    pv.userData.side = side; return pv;
+  });
+  let lidNow = 0;
+  const lidIn = document.getElementById('lid'), lidOut = document.getElementById('lidv');
+  const setLid = deg => {
+    lidNow = deg; hinge.rotation.x = -THREE.MathUtils.degToRad(deg);
+    const u = Math.min(1, Math.max(0, deg / 90)), k = u * SPLAY;
+    ears.forEach(p => p.rotation.z = p.userData.side * k);
+    tabs.forEach(p => p.rotation.y = -p.userData.side * k);
+    tuck.rotation.x = -u * TSPLAY;
+    lidIn.value = deg; lidOut.textContent = deg < 0.5 ? 'ปิด' : Math.round(deg) + '°';
+  };
+
+  // labels
+  const LBL = [
+    ['A', [[hinge, [-4.5, LT + 0.004, D * 0.42], [0, 1, 0]]]],
+    ['B', [[scene, [0, H * 0.5, D / 2 + 0.003], [0, 0, 1]]]],
+    ['C', [[scene, [W / 2 + 0.003, H * 0.5, 0], [1, 0, 0]]]],
+    ['D', [[scene, [-8.8, H * 0.5, -D / 2 - 0.003], [0, 0, -1]]]],
+    ['E', [[scene, [-W / 2 - 0.003, H * 0.5, 0], [-1, 0, 0]]]],
+    ['F', [[hinge, [-4.0, -0.004, D * 0.5], [0, -1, 0]]]],
+    ['G', [[ears[1], [0.039, -EAR * 0.5, D * 0.45], [1, 0, 0]], [ears[1], [-0.004, -EAR * 0.5, D * 0.45], [-1, 0, 0]],
+           [ears[0], [-0.039, -EAR * 0.5, D * 0.45], [-1, 0, 0]], [ears[0], [0.004, -EAR * 0.5, D * 0.45], [1, 0, 0]]]],
+    ['H', [[tuck, [WT * 0.18, -LIP * 0.5, 0.004], [0, 0, 1]], [tuck, [WT * 0.18, -LIP * 0.5, -0.039], [0, 0, -1]]]],
+    ['I', [[scene, [WI / 3, FL + DH * 0.55, -DI / 2 + DI * 2 / 3 + DT / 2 + 0.003], [0, 0, 1]], [scene, [0, FL + 0.003, 0], [0, 1, 0]]]],
+    ['J', [[scene, [-W / 2 + T + 0.003, H * 0.72, -DI / 3], [1, 0, 0]]]],
+  ];
+  const els = LBL.map(([id]) => { const e = document.createElement('div'); e.className = 'lbl'; e.textContent = id; e.style.opacity = 0; lblBox.appendChild(e); return e; });
+  const pick = LBL.map(() => -1), ray = new THREE.Raycaster(), tmp = new THREE.Vector3(), nrm = new THREE.Vector3(), toCam = new THREE.Vector3();
+  const lblIn = document.getElementById('lbls');
+  let frame = 0;
+  const seen = ([obj, p, n]) => {
+    const wp = obj.localToWorld(tmp.set(...p)); nrm.set(...n).transformDirection(obj.matrixWorld);
+    toCam.copy(camera.position).sub(wp); const dist = toCam.length(); toCam.normalize();
+    if (nrm.dot(toCam) < 0.2) return false;
+    ray.set(camera.position, toCam.clone().negate());
+    const hit = ray.intersectObjects(scene.children, true)[0];
+    if (hit && hit.distance < dist - 0.1) return false;
+    const v = wp.project(camera); return Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95;
+  };
+  const labels = () => {
+    lblBox.hidden = !lblIn.checked; if (!lblIn.checked) return;
+    camera.updateMatrixWorld();
+    const full = frame++ % 4 === 0, w = host.clientWidth, h = host.clientHeight;
+    LBL.forEach(([id, spots], i) => {
+      if (full) pick[i] = spots.findIndex(seen);
+      const e = els[i];
+      if (pick[i] < 0) { e.style.opacity = 0; return; }
+      const [obj, p] = spots[pick[i]], v = obj.localToWorld(tmp.set(...p)).project(camera);
+      e.style.opacity = 1; e.classList.toggle('hot', id === ui.hot);
+      e.style.transform = `translate(${(v.x + 1) / 2 * w}px, ${(1 - v.y) / 2 * h}px) translate(-50%, -50%)`;
+    });
+  };
+
+  // camera + views (identical to the stills)
+  const camera = new THREE.PerspectiveCamera(26, 4 / 3, 1, 400);
+  const VIEWS = {
+    hero: { pos: [27, 23, 40], tgt: [0.4, 1.0, 0.6], lid: 0, light: 1 },
+    back: { pos: [-27, 23, -40], tgt: [-0.4, 1.0, -0.6], lid: 0, light: -1 },
+    open: { pos: [25, 45, 63], tgt: [0.3, 8.4, -3.6], lid: 100, fov: 28.5, light: 1 },
+    close: { pos: [36, 27, 52], tgt: [0.5, 8.2, -2], lid: 48, light: 1 },
+  };
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.minDistance = 25; controls.maxDistance = 120; controls.maxPolarAngle = Math.PI * 0.48;
+  let lightNow = 1, tw = null;
+  const s0 = new THREE.Spherical(), s1 = new THREE.Spherical(), sph = new THREE.Spherical();
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const go = (name, hot, instant) => {
+    const v = VIEWS[name]; if (!v) return;
+    const tgt1 = new THREE.Vector3(...v.tgt);
+    s0.setFromVector3(tmp.copy(camera.position).sub(controls.target));
+    s1.setFromVector3(tmp.set(...v.pos).sub(tgt1));
+    const dth = ((s1.theta - s0.theta + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+    tw = { t0: performance.now(), dur: instant || reduce ? 0 : 1100, r0: s0.radius, p0: s0.phi, th0: s0.theta, dth, r1: s1.radius, p1: s1.phi,
+           tg0: controls.target.clone(), tgt1, f0: camera.fov, f1: v.fov || 26, l0: lidNow, l1: v.lid, L0: lightNow, L1: v.light || 1 };
+    frame = 0;
+  };
+  const step = now => {
+    const k = tw.dur ? Math.min(1, (now - tw.t0) / tw.dur) : 1, e = k < 0.5 ? 4 * k * k * k : 1 - ((-2 * k + 2) ** 3) / 2;
+    controls.target.lerpVectors(tw.tg0, tw.tgt1, e);
+    sph.set(lerp(tw.r0, tw.r1, e), lerp(tw.p0, tw.p1, e), tw.th0 + tw.dth * e);
+    camera.position.setFromSpherical(sph).add(controls.target); camera.lookAt(controls.target);
+    camera.fov = lerp(tw.f0, tw.f1, e); camera.updateProjectionMatrix();
+    setLid(lerp(tw.l0, tw.l1, e)); lightNow = lerp(tw.L0, tw.L1, e); setLight(lightNow);
+    if (k >= 1) { tw = null; controls.update(); frame = 0; }
+  };
+  controls.addEventListener('start', () => { tw = null; document.getElementById('hint').style.opacity = 0; });
+  lidIn.addEventListener('input', () => { tw = null; setLid(parseFloat(lidIn.value)); frame = 0; });
+  lblIn.addEventListener('change', () => { frame = 0; });
+
+  const size = () => { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    host.style.setProperty('--ls', Math.round(Math.max(24, Math.min(40, w * 0.034))) + 'px'); frame = 0; };
+  const sizeObs = new ResizeObserver(size); sizeObs.observe(host);
+  camera.position.set(...VIEWS.hero.pos); controls.target.set(...VIEWS.hero.tgt); setLight(1); setLid(0);
+  go(ui.view, ui.hot, true);
+
+  const tick = now => {
+    if (tw) step(now); else controls.update();
+    renderer.render(scene, camera); labels();
+  };
+  const onScreen = new IntersectionObserver(([en]) => renderer.setAnimationLoop(en.isIntersecting ? tick : null));
+  manager.onLoad = () => {
+    size(); tick(performance.now());
+    onScreen.observe(host);
+    host.classList.add('ready'); document.getElementById('load').style.opacity = 0;
+    ui.go = (v, hot) => go(v, hot, false);
+  };
+  }
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
