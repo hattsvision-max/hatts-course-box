@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta property="og:title" content="กล่องคอร์ส hatt. — โมเดล 3 มิติ">
 <meta property="og:description" content="หมุนดูกล่องได้ทุกมุม เปิด-ปิดฝาได้">
-<meta property="og:image" content="https://hattsvision-max.github.io/hatts-course-box/img/01_closed_front.jpg">
+<meta property="og:image" content="https://hattsvision-max.github.io/hatts-course-box/img/v3/01_closed_front.jpg">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,7 +59,7 @@ h1{margin:0;padding:clamp(20px,3.5vw,36px) 0 clamp(14px,2.5vw,22px);font-weight:
   <h1>กล่องคอร์ส hatt. — โมเดล 3 มิติ</h1>
   <div class="stage">
     <div class="viewer" id="viewer">
-      <img id="still" src="img/01_closed_front.jpg" alt="กล่องปิดฝา มุมหน้า-ขวา">
+      <img id="still" src="img/v3/01_closed_front.jpg" alt="กล่องปิดฝา มุมหน้า-ขวา">
       <div id="gl"></div>
       <div class="tag" id="hint">ลากเพื่อหมุน · ถ่างนิ้วหรือสกรอลล์เพื่อซูม</div>
       <div class="tag" id="load">กำลังโหลดโมเดล 3 มิติ…</div>
@@ -81,14 +81,14 @@ h1{margin:0;padding:clamp(20px,3.5vw,36px) 0 clamp(14px,2.5vw,22px);font-weight:
   ];
   const $ = id => document.getElementById(id);
   $('views').innerHTML = VIEWS.map(([v, n, t, f], i) =>
-    `<button class="vbtn" type="button" data-v="${v}" aria-pressed="${i === 0}"><img src="img/${f}.jpg" alt=""><span><b>${n}</b>${t}</span></button>`).join('');
+    `<button class="vbtn" type="button" data-v="${v}" aria-pressed="${i === 0}"><img src="img/v3/${f}.jpg" alt=""><span><b>${n}</b>${t}</span></button>`).join('');
   // the 3D module sets ui.go once the model is on screen; until then (or without WebGL) the buttons swap the still images
   const ui = window.boxUI = { view: 'hero', go: null };
   $('views').addEventListener('click', e => {
     const b = e.target.closest('.vbtn'); if (!b) return;
     ui.view = b.dataset.v;
     document.querySelectorAll('.vbtn').forEach(x => x.setAttribute('aria-pressed', x === b));
-    $('still').src = `img/${VIEWS.find(x => x[0] === ui.view)[3]}.jpg`;
+    $('still').src = `img/v3/${VIEWS.find(x => x[0] === ui.view)[3]}.jpg`;
     if (ui.go) ui.go(ui.view);
   });
   setTimeout(() => { if (!ui.go) $('load').textContent = 'เปิดโมเดล 3 มิติไม่ได้ในเครื่องนี้ — แสดงเป็นภาพนิ่ง'; }, 20000);
@@ -121,13 +121,26 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#dddbd7');
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.42;
-  const key = new THREE.DirectionalLight(0xfffaf2, 1.75);
+  scene.environmentIntensity = 0.55;
+  const key = new THREE.DirectionalLight(0xfffaf2, 1.15);
   key.castShadow = true; const sm = coarse ? 2048 : 4096; key.shadow.mapSize.set(sm, sm);
   Object.assign(key.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 5, far: 100 });
   key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; scene.add(key);
-  const fill = new THREE.DirectionalLight(0xf2f5ff, 0.28); scene.add(fill);
-  const setLight = L => { key.position.set(-9 * L, 40, 13 * L); fill.position.set(30 * L, 8, -4 * L); scene.environmentRotation.set(0, (1 - L) / 2 * Math.PI, 0); };
+  const fill = new THREE.DirectionalLight(0xf2f5ff, 1.0); scene.add(fill);
+  // the key / fill / room turn with the camera (the hero light seen from wherever you stand) + a soft light from the camera,
+  // so every wall stays warm white paper from any angle instead of going grey in shade
+  const head = new THREE.DirectionalLight(0xfffbf5, 0.9); scene.add(head);
+  const REF = Math.atan2(26.6, 39.4), KEY_A = Math.atan2(-9, 13) - REF, FILL_A = Math.atan2(30, -4) - REF, rigV = new THREE.Vector3();
+  let camera, controls;
+  const rig = () => {
+    rigV.copy(camera.position).sub(controls.target);
+    const th = Math.atan2(rigV.x, rigV.z);
+    key.position.set(15.81 * Math.sin(th + KEY_A), 40, 15.81 * Math.cos(th + KEY_A)).add(controls.target); key.target.position.copy(controls.target);
+    fill.position.set(30.27 * Math.sin(th + FILL_A), 8, 30.27 * Math.cos(th + FILL_A)).add(controls.target); fill.target.position.copy(controls.target);
+    key.target.updateMatrixWorld(); fill.target.updateMatrixWorld();
+    head.position.copy(rigV).setY(rigV.y + rigV.length() * 0.25);
+    scene.environmentRotation.set(0, th - REF, 0);
+  };
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ opacity: 0.17 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -165,7 +178,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
   };
   const manager = new THREE.LoadingManager(), loader = new THREE.TextureLoader(manager);
   const art = url => { const t = loader.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; };
-  const TOP_ART = art('tex/top.png'), BACK_ART = art('tex/back.png');
+  const TOP_ART = art('tex/top.png'), BACK_ART = art('tex/v3/back.png');
+  const FRONT_ART = art('tex/v3/front.png'), RIGHT_ART = art('tex/v3/right.png'), LEFT_ART = art('tex/v3/left.png');
 
   const box = (w, h, d, spec, pos, parent = scene, r = 0) => {
     const size = { px: [d, h], nx: [d, h], py: [w, d], ny: [w, d], pz: [w, h], nz: [w, h] };
@@ -184,11 +198,11 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
   };
 
   // tray
-  box(W, FL, D, { py: 'black' }, [0, FL / 2, 0]);
-  box(W, H, T, {}, [0, H / 2, D / 2 - T / 2], scene, 0.07);
+  box(W - 0.3, FL, D - 0.3, { py: 'black' }, [0, FL / 2, 0]);
+  box(W, H, T, { pz: ['paper', FRONT_ART] }, [0, H / 2, D / 2 - T / 2], scene, 0.07);
   box(W, H, T, { nz: ['paper', BACK_ART] }, [0, H / 2, -D / 2 + T / 2], scene, 0.07);
-  box(T, H, D - 2 * T, {}, [-W / 2 + T / 2, H / 2, 0], scene, 0.07);
-  box(T, H, D - 2 * T, {}, [W / 2 - T / 2, H / 2, 0], scene, 0.07);
+  box(T, H, D - 2 * T, { nx: ['paper', LEFT_ART] }, [-W / 2 + T / 2, H / 2, 0], scene, 0.07);
+  box(T, H, D - 2 * T, { px: ['paper', RIGHT_ART] }, [W / 2 - T / 2, H / 2, 0], scene, 0.07);
   const WI = W - 2 * T, DI = D - 2 * T;
   for (let i = 1; i <= 2; i++) {
     box(WI - 0.4, DH, DT, { all: 'black' }, [0, FL + DH / 2, -DI / 2 + DI * i / 3]);
@@ -232,16 +246,16 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
   };
 
   // camera + views (identical to the stills)
-  const camera = new THREE.PerspectiveCamera(26, 4 / 3, 1, 400);
+  camera = new THREE.PerspectiveCamera(26, 4 / 3, 1, 400);
   const VIEWS = {
-    hero: { pos: [27, 23, 40], tgt: [0.4, 1.0, 0.6], lid: 0, light: 1 },
-    back: { pos: [-27, 23, -40], tgt: [-0.4, 1.0, -0.6], lid: 0, light: -1 },
-    open: { pos: [25, 45, 63], tgt: [0.3, 8.4, -3.6], lid: 100, fov: 28.5, light: 1 },
-    close: { pos: [36, 27, 52], tgt: [0.5, 8.2, -2], lid: 48, light: 1 },
+    hero: { pos: [27, 23, 40], tgt: [0.4, 1.0, 0.6], lid: 0 },
+    back: { pos: [-27, 23, -40], tgt: [-0.4, 1.0, -0.6], lid: 0 },
+    open: { pos: [25, 45, 63], tgt: [0.3, 8.4, -3.6], lid: 100, fov: 28.5 },
+    close: { pos: [36, 27, 52], tgt: [0.5, 8.2, -2], lid: 48 },
   };
-  const controls = new OrbitControls(camera, renderer.domElement);
+  controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.minDistance = 25; controls.maxDistance = 90; controls.maxPolarAngle = Math.PI * 0.48;
-  let lightNow = 1, tw = null;
+  let tw = null;
   const tmp = new THREE.Vector3(), s0 = new THREE.Spherical(), s1 = new THREE.Spherical(), sph = new THREE.Spherical();
   const lerp = (a, b, t) => a + (b - a) * t;
   const go = (name, instant) => {
@@ -251,7 +265,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
     s1.setFromVector3(tmp.set(...v.pos).sub(tgt1));
     const dth = ((s1.theta - s0.theta + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
     tw = { t0: performance.now(), dur: instant || reduce ? 0 : 1100, r0: s0.radius, p0: s0.phi, th0: s0.theta, dth, r1: s1.radius, p1: s1.phi,
-           tg0: controls.target.clone(), tgt1, f0: camera.fov, f1: v.fov || 26, l0: lidNow, l1: v.lid, L0: lightNow, L1: v.light || 1 };
+           tg0: controls.target.clone(), tgt1, f0: camera.fov, f1: v.fov || 26, l0: lidNow, l1: v.lid };
   };
   const step = now => {
     const k = tw.dur ? Math.min(1, (now - tw.t0) / tw.dur) : 1, e = k < 0.5 ? 4 * k * k * k : 1 - ((-2 * k + 2) ** 3) / 2;
@@ -259,7 +273,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
     sph.set(lerp(tw.r0, tw.r1, e), lerp(tw.p0, tw.p1, e), tw.th0 + tw.dth * e);
     camera.position.setFromSpherical(sph).add(controls.target); camera.lookAt(controls.target);
     camera.fov = lerp(tw.f0, tw.f1, e); camera.updateProjectionMatrix();
-    setLid(lerp(tw.l0, tw.l1, e)); lightNow = lerp(tw.L0, tw.L1, e); setLight(lightNow);
+    setLid(lerp(tw.l0, tw.l1, e));
     if (k >= 1) { tw = null; controls.update(); }
   };
   controls.addEventListener('start', () => { tw = null; document.getElementById('hint').style.opacity = 0; });
@@ -267,10 +281,10 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
   const size = () => { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   const sizeObs = new ResizeObserver(size); sizeObs.observe(host);
-  camera.position.set(...VIEWS.hero.pos); controls.target.set(...VIEWS.hero.tgt); setLight(1); setLid(0);
+  camera.position.set(...VIEWS.hero.pos); controls.target.set(...VIEWS.hero.tgt); setLid(0);
   go(ui.view, true);
 
-  const tick = now => { if (tw) step(now); else controls.update(); renderer.render(scene, camera); };
+  const tick = now => { if (tw) step(now); else controls.update(); rig(); renderer.render(scene, camera); };
   const onScreen = new IntersectionObserver(([en]) => renderer.setAnimationLoop(en.isIntersecting ? tick : null));
   manager.onLoad = () => {
     size(); tick(performance.now());
