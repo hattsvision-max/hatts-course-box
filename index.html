@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta property="og:title" content="กล่องคอร์ส hatt. — โมเดล 3 มิติ">
 <meta property="og:description" content="หมุนดูกล่องได้ทุกมุม เปิด-ปิดฝาได้">
-<meta property="og:image" content="https://hattsvision-max.github.io/hatts-course-box/img/v3/01_closed_front.jpg">
+<meta property="og:image" content="https://hattsvision-max.github.io/hatts-course-box/img/v3b/01_closed_front.jpg">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,7 +59,7 @@ h1{margin:0;padding:clamp(20px,3.5vw,36px) 0 clamp(14px,2.5vw,22px);font-weight:
   <h1>กล่องคอร์ส hatt. — โมเดล 3 มิติ</h1>
   <div class="stage">
     <div class="viewer" id="viewer">
-      <img id="still" src="img/v3/01_closed_front.jpg" alt="กล่องปิดฝา มุมหน้า-ขวา">
+      <img id="still" src="img/v3b/01_closed_front.jpg" alt="กล่องปิดฝา มุมหน้า-ขวา">
       <div id="gl"></div>
       <div class="tag" id="hint">ลากเพื่อหมุน · ถ่างนิ้วหรือสกรอลล์เพื่อซูม</div>
       <div class="tag" id="load">กำลังโหลดโมเดล 3 มิติ…</div>
@@ -81,14 +81,14 @@ h1{margin:0;padding:clamp(20px,3.5vw,36px) 0 clamp(14px,2.5vw,22px);font-weight:
   ];
   const $ = id => document.getElementById(id);
   $('views').innerHTML = VIEWS.map(([v, n, t, f], i) =>
-    `<button class="vbtn" type="button" data-v="${v}" aria-pressed="${i === 0}"><img src="img/v3/${f}.jpg" alt=""><span><b>${n}</b>${t}</span></button>`).join('');
+    `<button class="vbtn" type="button" data-v="${v}" aria-pressed="${i === 0}"><img src="img/v3b/${f}.jpg" alt=""><span><b>${n}</b>${t}</span></button>`).join('');
   // the 3D module sets ui.go once the model is on screen; until then (or without WebGL) the buttons swap the still images
   const ui = window.boxUI = { view: 'hero', go: null };
   $('views').addEventListener('click', e => {
     const b = e.target.closest('.vbtn'); if (!b) return;
     ui.view = b.dataset.v;
     document.querySelectorAll('.vbtn').forEach(x => x.setAttribute('aria-pressed', x === b));
-    $('still').src = `img/v3/${VIEWS.find(x => x[0] === ui.view)[3]}.jpg`;
+    $('still').src = `img/v3b/${VIEWS.find(x => x[0] === ui.view)[3]}.jpg`;
     if (ui.go) ui.go(ui.view);
   });
   setTimeout(() => { if (!ui.go) $('load').textContent = 'เปิดโมเดล 3 มิติไม่ได้ในเครื่องนี้ — แสดงเป็นภาพนิ่ง'; }, 20000);
@@ -178,8 +178,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
   };
   const manager = new THREE.LoadingManager(), loader = new THREE.TextureLoader(manager);
   const art = url => { const t = loader.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; };
-  const TOP_ART = art('tex/top.png'), BACK_ART = art('tex/v3/back.png');
-  const FRONT_ART = art('tex/v3/front.png'), RIGHT_ART = art('tex/v3/right.png'), LEFT_ART = art('tex/v3/left.png');
+  const TOP_ART = art('tex/top.png'), BACK_ART = art('tex/v3b/back.png');
+  const FRONT_ART = art('tex/v3b/front.png'), RIGHT_ART = art('tex/v3b/right.png'), LEFT_ART = art('tex/v3b/left.png');
 
   const box = (w, h, d, spec, pos, parent = scene, r = 0) => {
     const size = { px: [d, h], nx: [d, h], py: [w, d], ny: [w, d], pz: [w, h], nz: [w, h] };
