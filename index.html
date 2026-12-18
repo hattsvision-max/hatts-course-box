@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta property="og:title" content="กล่องคอร์ส hatt. — โมเดล 3 มิติ">
 <meta property="og:description" content="หมุนดูกล่องได้ทุกมุม เปิด-ปิดฝาได้">
-<meta property="og:image" content="https://hattsvision-max.github.io/hatts-course-box/img/v3d/01_closed_front.jpg">
+<meta property="og:image" content="https://hattsvision-max.github.io/hatts-course-box/img/v3e/01_closed_front.jpg">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,14 +59,14 @@ h1{margin:0;padding:clamp(20px,3.5vw,36px) 0 clamp(14px,2.5vw,22px);font-weight:
   <h1>กล่องคอร์ส hatt. — โมเดล 3 มิติ</h1>
   <div class="stage">
     <div class="viewer" id="viewer">
-      <img id="still" src="img/v3d/01_closed_front.jpg" alt="กล่องปิดฝา มุมหน้า-ขวา">
+      <img id="still" src="img/v3e/01_closed_front.jpg" alt="กล่องปิดฝา มุมหน้า-ขวา">
       <div id="gl"></div>
       <div class="tag" id="hint">ลากเพื่อหมุน · ถ่างนิ้วหรือสกรอลล์เพื่อซูม</div>
       <div class="tag" id="load">กำลังโหลดโมเดล 3 มิติ…</div>
     </div>
     <div class="side">
       <div class="views" id="views"></div>
-      <label class="ctl">ฝา <input id="lid" type="range" min="0" max="112" value="0" aria-label="มุมเปิดฝา"> <output id="lidv">ปิด</output></label>
+      <label class="ctl">ฝา <input id="lid" type="range" min="0" max="160" value="0" aria-label="มุมเปิดฝา"> <output id="lidv">ปิด</output></label>
     </div>
   </div>
 </main>
@@ -78,17 +78,18 @@ h1{margin:0;padding:clamp(20px,3.5vw,36px) 0 clamp(14px,2.5vw,22px);font-weight:
     ['back', '02', 'ปิดฝา · มุมหลัง-ซ้าย', '02_closed_back'],
     ['open', '03', 'เปิดฝา · ด้านใน', '03_open'],
     ['close', '04', 'กำลังปิดฝา', '04_closing'],
+    ['inside', '05', 'เปิดฝา · ข้อความด้านในผนังหน้า', '05_inside_front'],
   ];
   const $ = id => document.getElementById(id);
   $('views').innerHTML = VIEWS.map(([v, n, t, f], i) =>
-    `<button class="vbtn" type="button" data-v="${v}" aria-pressed="${i === 0}"><img src="img/v3d/${f}.jpg" alt=""><span><b>${n}</b>${t}</span></button>`).join('');
+    `<button class="vbtn" type="button" data-v="${v}" aria-pressed="${i === 0}"><img src="img/v3e/${f}.jpg" alt=""><span><b>${n}</b>${t}</span></button>`).join('');
   // the 3D module sets ui.go once the model is on screen; until then (or without WebGL) the buttons swap the still images
   const ui = window.boxUI = { view: 'hero', go: null };
   $('views').addEventListener('click', e => {
     const b = e.target.closest('.vbtn'); if (!b) return;
     ui.view = b.dataset.v;
     document.querySelectorAll('.vbtn').forEach(x => x.setAttribute('aria-pressed', x === b));
-    $('still').src = `img/v3d/${VIEWS.find(x => x[0] === ui.view)[3]}.jpg`;
+    $('still').src = `img/v3e/${VIEWS.find(x => x[0] === ui.view)[3]}.jpg`;
     if (ui.go) ui.go(ui.view);
   });
   setTimeout(() => { if (!ui.go) $('load').textContent = 'เปิดโมเดล 3 มิติไม่ได้ในเครื่องนี้ — แสดงเป็นภาพนิ่ง'; }, 20000);
@@ -178,8 +179,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
   };
   const manager = new THREE.LoadingManager(), loader = new THREE.TextureLoader(manager);
   const art = url => { const t = loader.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; };
-  const TOP_ART = art('tex/top.png'), BACK_ART = art('tex/v3d/back.png');
-  const TUCK_ART = art('tex/v3d/tuck.png'), RIGHT_ART = art('tex/v3d/right.png'), LEFT_ART = art('tex/v3d/left.png');
+  const TOP_ART = art('tex/top.png'), BACK_ART = art('tex/v3e/back.png');
+  const INSIDE_ART = art('tex/v3e/inside.png'), RIGHT_ART = art('tex/v3e/right.png'), LEFT_ART = art('tex/v3e/left.png');
 
   const box = (w, h, d, spec, pos, parent = scene, r = 0) => {
     const size = { px: [d, h], nx: [d, h], py: [w, d], ny: [w, d], pz: [w, h], nz: [w, h] };
@@ -199,7 +200,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
   // tray
   box(W - 0.3, FL, D - 0.3, { py: 'black' }, [0, FL / 2, 0]);
-  box(W, H, T, {}, [0, H / 2, D / 2 - T / 2], scene, 0.07);
+  box(W, H, T, { nz: ['paper', INSIDE_ART] }, [0, H / 2, D / 2 - T / 2], scene, 0.07);   // quote on the INSIDE face only
   box(W, H, T, { nz: ['paper', BACK_ART] }, [0, H / 2, -D / 2 + T / 2], scene, 0.07);
   box(T, H, D - 2 * T, { nx: ['paper', LEFT_ART] }, [-W / 2 + T / 2, H / 2, 0], scene, 0.07);
   box(T, H, D - 2 * T, { px: ['paper', RIGHT_ART] }, [W / 2 - T / 2, H / 2, 0], scene, 0.07);
@@ -224,7 +225,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
   });
   const WT = W - 2 * T - 0.16;
   const tuck = new THREE.Group(); tuck.position.set(0, 0, D - T - 0.06); hinge.add(tuck);
-  box(WT, LIP, 0.035, { pz: ['paper', TUCK_ART], nz: 'reverse' }, [0, -LIP / 2, -0.0175], tuck);
+  box(WT, LIP, 0.035, { nz: 'reverse' }, [0, -LIP / 2, -0.0175], tuck);
   const tabShape = (() => {
     const s = new THREE.Shape();
     s.moveTo(0, -0.25); s.lineTo(TAB, -0.95); s.lineTo(TAB, -LIP + 1.2); s.lineTo(0, -LIP + 0.45); s.lineTo(0, -0.25); return s;
@@ -252,6 +253,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
     back: { pos: [-27, 23, -40], tgt: [-0.4, 1.0, -0.6], lid: 0 },
     open: { pos: [25, 45, 63], tgt: [0.3, 8.4, -3.6], lid: 100, fov: 28.5 },
     close: { pos: [36, 27, 52], tgt: [0.5, 8.2, -2], lid: 48 },
+    inside: { pos: [11, 40, -44], tgt: [0, 0, 3], lid: 160 },
   };
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.minDistance = 25; controls.maxDistance = 90; controls.maxPolarAngle = Math.PI * 0.48;
